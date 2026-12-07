@@ -439,8 +439,10 @@ body {
 }
 
 .tag-header-name {
-    display: inline-flex;
-    align-items: center;
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 3px 12px;
     font-size: 1.05rem;
     font-weight: 600;

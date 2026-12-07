@@ -16,7 +16,7 @@
             body: new URLSearchParams(values),
         });
 
-        if (response.status === 401) {
+        if (response.redirected && new URL(response.url).pathname === "/login/") {
             const next = location.pathname + location.search + location.hash;
             location.assign(`/login/?next=${encodeURIComponent(next)}`);
             return null;

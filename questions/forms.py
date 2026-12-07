@@ -1,4 +1,6 @@
 import re
+from collections.abc import Iterable
+from typing import Protocol, cast
 
 from django import forms
 from django.db import transaction
@@ -8,6 +10,12 @@ from django.db.models.functions import Coalesce
 from core.forms import StyledFormMixin
 
 from .models import Answer, AnswerLike, Question, QuestionLike, Tag
+
+
+class TagRelation(Protocol):
+    """The related manager Django provides for Question.tags on instances."""
+
+    def set(self, objs: Iterable[Tag]) -> None: ...
 
 
 class QuestionForm(StyledFormMixin, forms.ModelForm):
@@ -21,7 +29,7 @@ class QuestionForm(StyledFormMixin, forms.ModelForm):
         label="Теги",
         max_length=150,
         required=False,
-        help_text="До 5 тегов через запятую.",
+        help_text="До 3 тегов через запятую.",
         widget=forms.TextInput(attrs={"placeholder": "python, django, fastapi"}),
     )
 
@@ -36,11 +44,12 @@ class QuestionForm(StyledFormMixin, forms.ModelForm):
     def clean_tags(self):
         names = list(dict.fromkeys(name.strip().casefold() for name in self.cleaned_data["tags"].split(",") if name.strip()))
 
-        if len(names) > 5:
-            raise forms.ValidationError("Укажите не больше 5 тегов.")
+        if len(names) > 3:
+            raise forms.ValidationError("Укажите не больше 3 тегов.")
 
         if any(len(name) > 80 or not re.fullmatch(r"[\w.+#-]+", name) for name in names):
             raise forms.ValidationError("Тег: до 80 символов, буквы, цифры, _, -, +, # или точка.")
+
         return names
 
     @transaction.atomic
@@ -51,7 +60,7 @@ class QuestionForm(StyledFormMixin, forms.ModelForm):
         if commit:
             question.save()
             tags = [Tag.objects.get_or_create(name=name)[0] for name in self.cleaned_data["tags"]]
-            question.tags.set(tags)
+            cast(TagRelation, question.tags).set(tags)
 
         return question
 

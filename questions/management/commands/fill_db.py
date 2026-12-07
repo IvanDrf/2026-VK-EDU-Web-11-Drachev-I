@@ -2,11 +2,14 @@ from collections.abc import Iterator
 from datetime import timedelta
 from itertools import islice
 from random import Random
+from typing import cast
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import models, transaction
+from django.db.models.fields.related_descriptors import ManyToManyDescriptor
+from django.db.models.options import Options
 from django.utils import timezone
 from faker import Faker
 
@@ -43,15 +46,17 @@ class Command(BaseCommand):
         parser.add_argument("--batch-size", type=int, default=5000)
         parser.add_argument("--seed", type=int, default=42)
 
-    def create_batches(self, model: models.Model, objects, batch_size):
+    def create_batches(self, model: type[models.Model], objects, batch_size):
         iterator = iter(objects)
         ids = []
 
         while batch := list(islice(iterator, batch_size)):
-            created = model.objects.bulk_create(batch, batch_size=batch_size)
+            created = model._default_manager.bulk_create(batch, batch_size=batch_size)
             ids.extend(obj.pk for obj in created)
 
-        self.stdout.write(f"{model._meta.verbose_name_plural}: {len(ids)}")
+        # ModelBase attaches _meta dynamically when constructing model classes.
+        metadata = cast(Options, getattr(model, "_meta"))
+        self.stdout.write(f"{metadata.verbose_name_plural}: {len(ids)}")
 
         return ids
 
@@ -106,7 +111,7 @@ class Command(BaseCommand):
                 ),
             )
 
-            through = Question.tags.through
+            through = cast(ManyToManyDescriptor, Question.tags).through
             create(
                 through,
                 (

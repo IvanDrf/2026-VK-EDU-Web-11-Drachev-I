@@ -12,20 +12,20 @@ from django.utils import timezone
 
 
 def related_count(model: type[models.Model], field: str, **filters):
-    counts = model.objects.filter(**{field: OuterRef("pk")}, **filters).order_by().values(field).annotate(n=Count("pk"))
+    counts = model._default_manager.filter(**{field: OuterRef("pk")}, **filters).order_by().values(field).annotate(n=Count("pk"))
 
     return Coalesce(Subquery(counts.values("n"), output_field=IntegerField()), 0)
 
 
 def related_rating(model: type[models.Model], field: str):
-    ratings = model.objects.filter(**{field: OuterRef("pk")}).order_by().values(field).annotate(n=Sum("value"))
+    ratings = model._default_manager.filter(**{field: OuterRef("pk")}).order_by().values(field).annotate(n=Sum("value"))
     return Coalesce(Subquery(ratings.values("n"), output_field=IntegerField()), 0)
 
 
 def current_vote(model: type[models.Model], field: str, user):
     if user is None or not user.is_authenticated:
         return Value(0, output_field=IntegerField())
-    votes = model.objects.filter(**{field: OuterRef("pk")}, user=user).values("value")[:1]
+    votes = model._default_manager.filter(**{field: OuterRef("pk")}, user=user).values("value")[:1]
     return Coalesce(Subquery(votes, output_field=IntegerField()), 0)
 
 
@@ -178,7 +178,7 @@ class Answer(models.Model):
         indexes = (models.Index(fields=["question", "created_at", "id"]),)
 
     def __str__(self):
-        return self.text[:80]
+        return cast(str, self.text)[:80]
 
     def get_absolute_url(self):
         position = (
@@ -194,6 +194,8 @@ class Answer(models.Model):
 
 
 class QuestionLike(models.Model):
+    objects = models.Manager()
+
     user_id: int
     question_id: int
 
@@ -213,6 +215,8 @@ class QuestionLike(models.Model):
 
 
 class AnswerLike(models.Model):
+    objects = models.Manager()
+
     user_id: int
     answer_id: int
 

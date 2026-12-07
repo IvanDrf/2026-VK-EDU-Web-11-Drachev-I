@@ -21,18 +21,22 @@ class StyledFormMixin(forms.BaseForm):
 class AvatarField(forms.ImageField):
     def __init__(self, **kwargs):
         super().__init__(
-            label="Аватарка", required=False,
+            label="Аватарка",
+            required=False,
             validators=[FileExtensionValidator(["png", "jpg", "jpeg"]), validate_avatar_size],
             widget=forms.FileInput(attrs={"accept": "image/png,image/jpeg"}),
-            help_text="PNG или JPEG, до 2 МБ.", **kwargs,
+            help_text="PNG или JPEG, до 2 МБ.",
+            **kwargs,
         )
 
     def to_python(self, data):
         if data:
             validate_avatar_size(data)
+
         image = super().to_python(data)
-        if image and getattr(image, "image").format not in {"PNG", "JPEG"}:
+        if image and image.image.format not in {"PNG", "JPEG"}:
             raise forms.ValidationError("Загрузите изображение PNG или JPEG.")
+
         return image
 
 
@@ -52,15 +56,12 @@ class UserFieldsMixin(forms.ModelForm):
 
 
 class LoginForm(StyledFormMixin, AuthenticationForm):
-    username = forms.CharField(label="Логин", max_length=150,
-                               widget=forms.TextInput(attrs={"autocomplete": "username", "autofocus": True}))
+    username = forms.CharField(label="Логин", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "username", "autofocus": True}))
 
 
 class SignupForm(UserFieldsMixin, StyledFormMixin, UserCreationForm):
-    email = forms.EmailField(label="Email", max_length=254,
-                             widget=forms.EmailInput(attrs={"autocomplete": "email"}))
-    first_name = forms.CharField(label="Имя", max_length=150,
-                                 widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
+    email = forms.EmailField(label="Email", max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+    first_name = forms.CharField(label="Имя", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
     avatar = AvatarField()
 
     class Meta(UserCreationForm.Meta):
