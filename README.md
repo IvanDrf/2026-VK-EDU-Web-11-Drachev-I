@@ -14,11 +14,25 @@ cat .env.example > .env
 docker-compose up -d
 ```
 
+4) Сайт будет доступен на `http://localhost:8000`
+
 ---
 
 ### Для локального запуска:
 
 1) Python >= 3.12
+
+2) Создайте виртуальное окружение
+
+```bash
+python -m venv venv
+```
+
+3) Активируйте вирутальное окружение
+
+```bash
+source venv/bin/activate
+```
 
 2) Установите зависимости
 
@@ -33,8 +47,22 @@ pip install -r requirements.txt
 cat .env.example > .env
 ``` 
 
-4) Запустите приложение
+4) Запустите dev зависимости
+
+```bash
+docker-compose -f docker-compose.dev.yml up -d
+```
+
+5) Примените миграции
+
+```bash
+python3 manage.py migrate
+```
+
+6) Запустите приложение
 
 ```bash
 python manage.py runserver
 ```
+
+7) Сайт будет доступен на `http://localhost:8000`
